@@ -4,7 +4,9 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from tools.work_orders import get_lot, open_work_orders, prepare_work_orders, split_quantity
+from tools.demo import add_mistakes
+from tools.work_orders import (check_opened, find_orders, get_lot, open_work_orders,
+                               prepare_work_orders, split_quantity)
 
 # quantity: (work orders, units that wait)
 CASES = {
@@ -33,15 +35,40 @@ assert "error" in split_quantity("90")
 assert get_lot("MS-X1A01-L200AB") == {"lot": "L200AB"}
 assert "error" in get_lot("ABC")
 
-plan = prepare_work_orders("MS-X1A01-L200AB", 90)
+ITEM = "MS-X1A01-L200AB"  # the Excel file asks for 90
+forms = prepare_work_orders(ITEM, 90)["forms"]
 with tempfile.TemporaryDirectory() as folder:
     file = Path(folder) / "orders.csv"
-    assert "error" in open_work_orders(plan["forms"], file=file)
-    assert not file.exists()  # nothing is saved without approval
-    first = open_work_orders(plan["forms"], approved=True, file=file)["opened"]
-    second = open_work_orders(plan["forms"][:1], approved=True, file=file)["opened"]
-    assert [o["order_number"] for o in first + second] == list(range(500001, 500008))
-    bad = [dict(plan["forms"][0], quantity=17)]
-    assert "error" in open_work_orders(bad, approved=True, file=file)
+    assert "error" in open_work_orders(forms, file=file)
+    assert not file.exists()                          # nothing is saved without approval
+
+    first = open_work_orders(forms[:2], approved=True, file=file)["opened"]
+    check = check_opened(ITEM, file)
+    assert check["items"][0]["left_to_open"] == 58
+    assert check["issues"] == [{"item": ITEM, "problem": "missing", "quantity": 58}]
+
+    assert "error" in open_work_orders(forms, approved=True, file=file)  # more than is left
+    second = open_work_orders(forms[2:], approved=True, file=file)["opened"]
+    assert [o["order_number"] for o in first + second] == list(range(500001, 500007))
+    assert check_opened(ITEM, file)["issues"] == []
+    assert "error" in open_work_orders([dict(forms[0], quantity=17)], approved=True, file=file)
+
+with tempfile.TemporaryDirectory() as folder:         # one approval for the whole day
+    file = Path(folder) / "orders.csv"
+    every = [form for row in check_opened(file=file)["items"]
+             for form in prepare_work_orders(row["item"], row["left_to_open"])["forms"]]
+    assert len(open_work_orders(every, approved=True, file=file)["opened"]) == 39
+    assert find_orders(file=file)["total_quantity"] == 595
+    assert find_orders(day="2020-01-01", file=file)["orders"] == []
+    assert find_orders(status="Closed", file=file)["orders"] == []
+    check = check_opened(file=file)
+    assert check["issues"] == []
+    assert check["totals"] == {"needed": 611, "opened": 595, "left_to_open": 0,
+                               "waiting": 16, "opened_too_much": 0}
+    assert "error" in open_work_orders(every, approved=True, file=file)  # a double click
+
+    add_mistakes(file)                                # the check finds all three mistakes
+    problems = {issue["problem"] for issue in check_opened(file=file)["issues"]}
+    assert problems == {"missing", "opened too much", "wrong lot"}
 
 print("All checks passed")

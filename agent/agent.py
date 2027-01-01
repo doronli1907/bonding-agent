@@ -1,5 +1,6 @@
 """The agent loop: ask the model, run the tool it chose, show it the result, repeat."""
 import json
+import time
 from datetime import date
 
 from openai import AuthenticationError, BadRequestError, OpenAI, RateLimitError
@@ -8,6 +9,8 @@ from agent.config import MAX_STEPS, MODELS, get_key
 from agent.prompt import SYSTEM_PROMPT
 from tools.bonding_plan import get_bonding_to_open
 from tools.work_orders import ORDERS_FILE, check_opened, prepare_work_orders, split_quantity
+
+LIMIT_TRIES = 3  # how many times to send a request that reached the limit, when we may wait
 
 ITEM = {"type": ["string", "null"], "description": "Full item name, like MS-X1A01-L200AB. Leave out for all items."}
 
@@ -63,19 +66,37 @@ def run_tool(name, arguments, file=ORDERS_FILE):
         return {"error": f"Wrong arguments for {name}: {error}"}, None
 
 
-def ask_model(client, model, messages, result):
-    """One request. Sometimes the model writes a broken tool call: then we ask once more."""
+def send(client, settings, messages, wait):
+    """Sends one request. If the limit of the minute is reached, waits and sends the same one again."""
+    extra = {"max_completion_tokens": settings["max_tokens"]} if "max_tokens" in settings else {}
+    for attempt in range(1, LIMIT_TRIES + 1):
+        try:
+            return client.chat.completions.create(model=settings["model"], messages=messages,
+                                                  tools=TOOLS, **extra)
+        except RateLimitError as error:
+            # Waiting a minute does not help with a daily limit or a request that is too large.
+            hopeless = "per day" in str(error) or "too large" in str(error)
+            if not wait or hopeless or attempt == LIMIT_TRIES:
+                raise
+            print(f"  limit reached, waiting {wait} seconds")
+            time.sleep(wait)
+
+
+def ask_model(client, settings, messages, result, wait=0):
+    """One step. Sometimes the model writes a broken tool call: then we ask once more."""
     for last_try in (False, True):
         result["requests"] += 1
         try:
-            return client.chat.completions.create(model=model, messages=messages, tools=TOOLS)
+            return send(client, settings, messages, wait)
         except BadRequestError as error:
             if last_try or error.code != "tool_use_failed":
                 raise
 
 
-def ask(question, history, model_name, orders_file=ORDERS_FILE):
-    """Answers one question. Returns the answer, the steps and the filled forms (if any)."""
+def ask(question, history, model_name, wait=0, orders_file=ORDERS_FILE):
+    """Answers one question. Returns the answer, the steps and the filled forms (if any).
+
+    wait: seconds to wait when the free limit is reached. 0 (the app) means not to wait."""
     settings = MODELS[model_name]
     result = {"answer": "", "steps": [], "forms": None, "requests": 0, "error": None}
     key = get_key(settings["key"])
@@ -89,7 +110,10 @@ def ask(question, history, model_name, orders_file=ORDERS_FILE):
                 *history, {"role": "user", "content": question}]
     try:
         for _ in range(MAX_STEPS):
-            reply = ask_model(client, settings["model"], messages, result).choices[0].message
+            choice = ask_model(client, settings, messages, result, wait).choices[0]
+            reply = choice.message
+            if choice.finish_reason == "length":
+                print(f"  note: an answer of {model_name} was cut because it was too long")
             if not reply.tool_calls:
                 result["answer"] = reply.content or ""
                 return result
@@ -105,7 +129,8 @@ def ask(question, history, model_name, orders_file=ORDERS_FILE):
                 messages.append({"role": "tool", "tool_call_id": call.id,
                                  "content": json.dumps(output, ensure_ascii=False)})
         result["error"] = "too many steps"
-    except RateLimitError:
+    except RateLimitError as error:
+        print(f"LIMIT ({settings['model']}): {error}")  # which limit it was: minute, day or size
         result["error"] = "rate limit"
     except AuthenticationError:
         result["error"] = "bad key"

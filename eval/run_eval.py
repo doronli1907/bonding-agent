@@ -24,7 +24,6 @@ ORDERS_FILE = ROOT / "data" / "work_orders.csv"
 COLUMNS = ["model", "id", "type", "question", "correct_answer", "answer", "tools", "forms", "correct"]
 PAUSE = 45  # seconds between questions, because the free plan limits the tokens per minute
 WAIT = 60   # seconds to wait when the free limit is reached
-TRIES = 3   # how many times to try one question
 
 
 def load_questions(folder=ROOT / "eval"):
@@ -57,27 +56,17 @@ def clean(text):
     return text.replace("\u00a0", " ").replace("\u202f", " ")
 
 
-def ask_with_retry(ask, question, model, wait=WAIT):
-    """Asks in a new chat (empty history). If the limit is reached, waits and tries again."""
-    for attempt in range(TRIES):
-        result = ask(question, [], model)
-        if result["error"] != "rate limit":
-            return result
-        if attempt < TRIES - 1:
-            print(f"  limit reached, waiting {wait} seconds")
-            time.sleep(wait)
-    return result
-
-
 def run(ask, models, questions, file=RESULTS_FILE, wait=WAIT, pause=PAUSE):
-    """Runs the questions that have no saved answer yet. Returns all the saved rows."""
+    """Runs the questions that have no saved answer yet. Returns all the saved rows.
+
+    Every question is a new chat. If the limit is reached, ask waits and continues the question."""
     rows = load_results(file)
     done = {(row["model"], row["id"]) for row in rows}
     for model in models:
         for q in questions:
             if (model, q["id"]) in done:
                 continue
-            result = ask_with_retry(ask, q["question"], model, wait)
+            result = ask(q["question"], [], model, wait)
             if result["error"] in ("rate limit", "no key", "bad key", "model failed"):
                 # Not the model's mistake, so it is not saved as a wrong answer.
                 print(f"{model}: stopped at {q['id']} ({result['error']}). Run again to continue.")

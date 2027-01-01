@@ -83,7 +83,7 @@ id_of = {q["question"]: q["id"] for q in mine}
 asked = []
 
 
-def pretend_agent(question, history, model):
+def pretend_agent(question, history, model, wait):
     assert history == []                                          # every question is a new chat
     asked.append(id_of[question])
     if len(asked) > 5 and model == "limited":

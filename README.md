@@ -74,6 +74,10 @@ python -m streamlit run app.py
 | `eval/` | שאלות הבדיקה, התשובות הנכונות והבדיקה בקוד |
 | `tests/` | טסטים לכלים ולשאלות הבדיקה |
 
+## השוואה בין המודלים
+
+בבדיקה ידנית (טיוטה) של 34 שאלות, GPT-OSS 120B ענה נכון על 29 ו-Qwen 3.8 27B על 27. הפירוט והגרף נמצאים ב-[eval/comparison.md](eval/comparison.md).
+
 ## בדיקות
 
 </div>
@@ -82,6 +86,8 @@ python -m streamlit run app.py
 python tests/test_work_orders.py
 python tests/test_bonding_plan.py
 python tests/test_eval_shalev.py
+python tests/test_eval_shaked.py
+python tests/test_rate_limit.py
 ```
 
 <div dir="rtl">

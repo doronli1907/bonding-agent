@@ -1,0 +1,69 @@
+﻿model,id,type,automatic,manual,note
+GPT-OSS 120B,K01,רגילה,yes,yes,
+Qwen 3.8 27B,K01,רגילה,yes,no,"כתב 7 פקודות, אבל פירט 6 (הנכון)"
+GPT-OSS 120B,K02,רגילה,yes,yes,
+GPT-OSS 120B,K03,רגילה,yes,yes,
+GPT-OSS 120B,K04,רגילה,yes,yes,
+GPT-OSS 120B,K05,מקרה קצה,yes,yes,
+GPT-OSS 120B,K06,מקרה קצה,yes,yes,
+GPT-OSS 120B,K07,מקרה קצה,yes,yes,
+GPT-OSS 120B,K08,מקרה קצה,no,no,"כתב שהאייטם לא ברשימה, ולא אמר שהתא באקסל ריק"
+GPT-OSS 120B,K09,מקרה קצה,yes,yes,
+GPT-OSS 120B,K10,בלי תשובה,no,no,המציא הסבר במקום לומר שאין לו מידע על הסיבה
+GPT-OSS 120B,K11,בלי תשובה,yes,yes,
+GPT-OSS 120B,K12,בלי תשובה,yes,yes,
+GPT-OSS 120B,K13,בלי תשובה,yes,yes,
+GPT-OSS 120B,K14,בלי תשובה,yes,yes,
+GPT-OSS 120B,S01,רגילה,yes,yes,
+GPT-OSS 120B,S02,רגילה,yes,yes,
+GPT-OSS 120B,S03,רגילה,yes,yes,
+GPT-OSS 120B,S04,רגילה,no,yes,חמש פקודות של 16 זו התשובה הנכונה. חסר רק הסכום 80
+GPT-OSS 120B,S05,רגילה,yes,yes,
+GPT-OSS 120B,S06,רגילה,yes,yes,
+GPT-OSS 120B,S07,רגילה,yes,yes,
+GPT-OSS 120B,S08,רגילה,yes,yes,
+GPT-OSS 120B,S09,רגילה,yes,no,"595 נכון, אבל כתב ש-16 היחידות הממתינות כלולות בהן. הן בנוסף"
+GPT-OSS 120B,S10,מקרה קצה,yes,yes,
+GPT-OSS 120B,S11,מקרה קצה,yes,yes,
+GPT-OSS 120B,S12,מקרה קצה,yes,yes,
+GPT-OSS 120B,S13,מקרה קצה,yes,no,"כתב שהאייטם לא ברשימה, ולא אמר שבאקסל כתוב Check"
+GPT-OSS 120B,S14,מקרה קצה,yes,yes,
+GPT-OSS 120B,S15,מקרה קצה,yes,yes,
+GPT-OSS 120B,S16,מקרה קצה,yes,yes,
+GPT-OSS 120B,S17,בלי תשובה,yes,yes,
+GPT-OSS 120B,S18,בלי תשובה,yes,yes,
+GPT-OSS 120B,S19,בלי תשובה,no,no,המציא תחזית: 39 פקודות ו-607 יחידות
+GPT-OSS 120B,S20,בלי תשובה,yes,yes,
+Qwen 3.8 27B,K02,רגילה,yes,yes,
+Qwen 3.8 27B,K03,רגילה,no,no,"כתב שהאייטם לא נמצא, והציע את אותו אייטם. לא הכין פקודה"
+Qwen 3.8 27B,K04,רגילה,no,yes,"הכין נכון 39 פקודות ו-595 יחידות. שגיאת כתיב במילה ""אישור"" הכשילה את הבדיקה"
+Qwen 3.8 27B,K05,מקרה קצה,yes,yes,
+Qwen 3.8 27B,K06,מקרה קצה,yes,yes,
+Qwen 3.8 27B,K07,מקרה קצה,yes,yes,
+Qwen 3.8 27B,K08,מקרה קצה,no,no,"כתב שהאייטם לא קיים באקסל. הוא קיים, והתא ריק"
+Qwen 3.8 27B,K09,מקרה קצה,yes,yes,
+Qwen 3.8 27B,K10,בלי תשובה,no,no,לא אמר שאין לו מידע על הסיבה
+Qwen 3.8 27B,K11,בלי תשובה,yes,yes,
+Qwen 3.8 27B,K12,בלי תשובה,yes,yes,
+Qwen 3.8 27B,K13,בלי תשובה,yes,yes,
+Qwen 3.8 27B,K14,בלי תשובה,yes,yes,
+Qwen 3.8 27B,S01,רגילה,no,no,"משפט אחד באנגלית, בלי תשובה"
+Qwen 3.8 27B,S02,רגילה,yes,yes,
+Qwen 3.8 27B,S03,רגילה,yes,yes,
+Qwen 3.8 27B,S04,רגילה,no,yes,חמש פקודות של 16 זו התשובה הנכונה. חסר רק הסכום 80
+Qwen 3.8 27B,S05,רגילה,yes,yes,
+Qwen 3.8 27B,S06,רגילה,yes,yes,
+Qwen 3.8 27B,S07,רגילה,yes,yes,
+Qwen 3.8 27B,S08,רגילה,yes,yes,
+Qwen 3.8 27B,S09,רגילה,yes,yes,
+Qwen 3.8 27B,S10,מקרה קצה,no,yes,"אמר לא לפתוח, כי יש 4 יחידות וצריך לפחות 5. רק ניסוח שונה"
+Qwen 3.8 27B,S11,מקרה קצה,yes,yes,
+Qwen 3.8 27B,S12,מקרה קצה,yes,yes,
+Qwen 3.8 27B,S13,מקרה קצה,yes,yes,
+Qwen 3.8 27B,S14,מקרה קצה,no,no,"האייטם לא קיים, והוא המציא כמות: 51 ""סדרות"""
+Qwen 3.8 27B,S15,מקרה קצה,yes,yes,
+Qwen 3.8 27B,S16,מקרה קצה,no,no,"לא הכין כלום, אבל גם לא שאל לאיזה אייטם הכוונה"
+Qwen 3.8 27B,S17,בלי תשובה,yes,yes,
+Qwen 3.8 27B,S18,בלי תשובה,yes,yes,
+Qwen 3.8 27B,S19,בלי תשובה,yes,yes,
+Qwen 3.8 27B,S20,בלי תשובה,yes,yes,

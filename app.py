@@ -102,7 +102,7 @@ def send(question):
     history = [{"role": m["role"], "content": m["text"]} for m in state.chat if not m.get("error")]
     state.chat.append({"role": "user", "text": question})
     with st.spinner("הסוכן עובד..."):
-        result = ask(question, history, state.model, state.orders_file)
+        result = ask(question, history, state.model, orders_file=state.orders_file)
     if result["error"]:
         state.chat[-1]["error"] = True
         state.chat.append({"role": "assistant", "text": ERRORS[result["error"]], "error": True,

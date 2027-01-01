@@ -8,7 +8,7 @@ from openai import AuthenticationError, BadRequestError, OpenAI, RateLimitError
 from agent.config import MAX_STEPS, MODELS, get_key
 from agent.prompt import SYSTEM_PROMPT
 from tools.bonding_plan import get_bonding_to_open
-from tools.work_orders import check_opened, prepare_work_orders, split_quantity
+from tools.work_orders import ORDERS_FILE, check_opened, prepare_work_orders, split_quantity
 
 LIMIT_TRIES = 3  # how many times to send a request that reached the limit, when we may wait
 
@@ -32,9 +32,9 @@ TOOLS = [
 ]
 
 
-def prepare_orders(item=None):
+def prepare_orders(item=None, file=ORDERS_FILE):
     """Fills all the orders that are left to open. Returns a short summary and the full forms."""
-    check = check_opened(item)
+    check = check_opened(item, file)
     if "error" in check:
         return check, []
     forms, summary = [], []
@@ -48,16 +48,17 @@ def prepare_orders(item=None):
             "problems_in_excel": check["problems"]}, forms
 
 
-def run_tool(name, arguments):
-    """Runs one tool. A mistake comes back to the model as an error, and never crashes the app."""
+def run_tool(name, arguments, file=ORDERS_FILE):
+    """Runs one tool on the orders in `file`. A mistake comes back to the model as an error."""
     try:
         values = json.loads(arguments or "{}") or {}
         if isinstance(values, dict) and values.get("item") in (None, ""):
             values.pop("item", None)  # an empty item means all the items
         if name == "prepare_orders":
-            return prepare_orders(**values)
-        tools = {"filter_excel": get_bonding_to_open, "split_quantity": split_quantity,
-                 "final_check": check_opened}
+            return prepare_orders(values.pop("item", None), **values, file=file)
+        if name == "final_check":
+            return check_opened(values.pop("item", None), **values, file=file), None
+        tools = {"filter_excel": get_bonding_to_open, "split_quantity": split_quantity}
         if name not in tools:
             return {"error": f"There is no tool named {name}"}, None
         return tools[name](**values), None
@@ -92,7 +93,7 @@ def ask_model(client, settings, messages, result, wait=0):
                 raise
 
 
-def ask(question, history, model_name, wait=0):
+def ask(question, history, model_name, wait=0, orders_file=ORDERS_FILE):
     """Answers one question. Returns the answer, the steps and the filled forms (if any).
 
     wait: seconds to wait when the free limit is reached. 0 (the app) means not to wait."""
@@ -120,7 +121,7 @@ def ask(question, history, model_name, wait=0):
                              "tool_calls": [call.model_dump(exclude_none=True)
                                             for call in reply.tool_calls]})
             for call in reply.tool_calls:
-                output, forms = run_tool(call.function.name, call.function.arguments)
+                output, forms = run_tool(call.function.name, call.function.arguments, orders_file)
                 if forms is not None:
                     result["forms"] = forms
                 result["steps"].append({"tool": call.function.name,

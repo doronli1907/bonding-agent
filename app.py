@@ -1,7 +1,10 @@
 """The bonding agent app. Run: streamlit run app.py"""
 import html
+import tempfile
 import time
+import uuid
 from datetime import date
+from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -10,8 +13,7 @@ from dotenv import load_dotenv
 from agent.agent import ask
 from agent.config import MODELS
 from tools.demo import add_mistakes
-from tools.work_orders import (ORDERS_FILE, check_opened, find_orders, next_order_number,
-                               open_work_orders)
+from tools.work_orders import check_opened, find_orders, next_order_number, open_work_orders
 
 load_dotenv()
 OPEN_PAGE, CHECK_PAGE = "פתיחת פקודות", "בדיקת סיום"
@@ -57,6 +59,8 @@ state = st.session_state
 state.setdefault("chat", [])     # what the user sees
 state.setdefault("forms", [])    # orders that the agent filled and wait for approval
 state.setdefault("play", False)  # show the agent filling the forms
+if "orders_file" not in state:   # every visitor has a separate file, so visitors do not mix
+    state.orders_file = Path(tempfile.gettempdir()) / f"bonding_orders_{uuid.uuid4().hex}.csv"
 
 
 def erp_form(form=None, number="", filled=0, note=""):
@@ -80,13 +84,13 @@ def new_chat():
 
 
 def start_day():
-    ORDERS_FILE.unlink(missing_ok=True)
+    state.orders_file.unlink(missing_ok=True)
     new_chat()
 
 
 def approve():
     """Runs only when the user presses the approve button."""
-    result = open_work_orders(state.forms, approved=True)
+    result = open_work_orders(state.forms, approved=True, file=state.orders_file)
     state.forms = []
     if "error" in result:
         state.notice = "הפקודות לא נפתחו, כי חלק מהן כבר פתוחות. בקשי מהסוכן להכין מחדש."
@@ -98,7 +102,7 @@ def send(question):
     history = [{"role": m["role"], "content": m["text"]} for m in state.chat if not m.get("error")]
     state.chat.append({"role": "user", "text": question})
     with st.spinner("הסוכן עובד..."):
-        result = ask(question, history, state.model)
+        result = ask(question, history, state.model, orders_file=state.orders_file)
     if result["error"]:
         state.chat[-1]["error"] = True
         state.chat.append({"role": "assistant", "text": ERRORS[result["error"]], "error": True,
@@ -116,10 +120,11 @@ with st.sidebar:
     st.button("שיחה חדשה", on_click=new_chat)
     with st.expander("כפתורים לדמו"):
         st.button("להתחיל את היום מחדש", on_click=start_day)
-        st.button("להוסיף טעויות בכוונה", on_click=add_mistakes, disabled=not find_orders()["orders"])
+        st.button("להוסיף טעויות בכוונה", on_click=add_mistakes, args=(state.orders_file,),
+                  disabled=not find_orders(file=state.orders_file)["orders"])
     st.caption("כל הנתונים מומצאים.")
 
-check = check_opened()
+check = check_opened(file=state.orders_file)
 if "error" in check:
     st.error("לא הצלחתי לקרוא את קובץ האקסל.")
     st.stop()
@@ -150,7 +155,7 @@ if page == OPEN_PAGE:
 
     with form_side:
         screen, button, below = st.empty(), st.empty(), st.container()
-        forms, first = state.forms, next_order_number()
+        forms, first = state.forms, next_order_number(state.orders_file)
         if not forms:
             screen.markdown(erp_form(), unsafe_allow_html=True)
             button.info("הטופס ריק. בקשי מהסוכן להכין את הפקודות של היום.")
@@ -175,7 +180,7 @@ if page == OPEN_PAGE:
             send(typed or clicked)
 
 else:
-    totals, found = check["totals"], find_orders()
+    totals, found = check["totals"], find_orders(file=state.orders_file)
     st.title("🔎 בדיקת סיום")
     st.write(f"סינון במערכת: **Bonding**, **Released**, **{date.today():%d/%m/%Y}**")
     for column, (label, value) in zip(st.columns(4), [

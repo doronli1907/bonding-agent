@@ -6,6 +6,8 @@
 
 פרויקט מסכם בקורס Vibe Coding, אוניברסיטת אריאל. חברות הקבוצה: דורון, שליו ושקד.
 
+**האפליקציה:** https://bonding-agent.streamlit.app. בכניסה הראשונה הטעינה יכולה לקחת עשרות שניות.
+
 **כל הנתונים מומצאים.** אין כאן מידע של חברה או של אנשים, והמערכת שבה נפתחות הפקודות היא הדמיה.
 
 ## כללי החלוקה
@@ -76,7 +78,14 @@ python -m streamlit run app.py
 
 ## השוואה בין המודלים
 
-בבדיקה ידנית (טיוטה) של 34 שאלות, GPT-OSS 120B ענה נכון על 29 ו-Qwen 3.8 27B על 27. הפירוט והגרף נמצאים ב-[eval/comparison.md](eval/comparison.md).
+הרצנו את אותן 34 שאלות פעמיים על כל מודל. לפי הבדיקה בקוד, GPT-OSS 120B ענה נכון על 30 בשתי ההרצות, ו-Qwen 3.8 27B על 29 ועל 25. רווחי וילסון חופפים, ולכן אי אפשר לקבוע לפי 34 שאלות שמודל אחד טוב יותר. בחרנו ב-GPT-OSS לפי שאר הקריטריונים.
+
+![אחוז ההצלחה ורווח וילסון 95%](eval/graph.png)
+
+- [סיכום שתי ההרצות וניתוח הכישלונות](eval/failures.md)
+- [הרצה 2 בפירוט, עם בדיקה ידנית](eval/comparison.md)
+
+כדי לחשב מחדש את הרווחים ואת הגרף מתקינים `matplotlib` ומריצים `python eval/summary.py`.
 
 ## בדיקות
 
@@ -88,6 +97,7 @@ python tests/test_bonding_plan.py
 python tests/test_eval_shalev.py
 python tests/test_eval_shaked.py
 python tests/test_rate_limit.py
+python tests/test_visitors.py
 ```
 
 <div dir="rtl">
